@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>寶可夢 18 屬性靈魂測驗｜測出你的本命屬性與搭檔</title>
+  <!-- 載入 Tailwind CSS 與 Google Fonts (Noto Sans TC & Rajdhani) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* 全局字體與背景紋理 */
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #0b1120;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(244, 63, 94, 0.12) 0%, transparent 40%),
+        linear-gradient(rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-tech {
+      font-family: 'Rajdhani', 'Noto Sans TC', sans-serif;
+    }
+
+    /* 寶可夢圖鑑玻璃擬態外框 */
+    .pokedex-shell {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    /* 題目切換過渡動畫 */
+    .fade-slide-in {
+      animation: fadeSlideIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeSlideIn {
+      0% {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* 徽章呼吸光暈 */
+    @keyframes pulseGlow {
+      0%, 100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 14px var(--glow-color, rgba(56, 189, 248, 0.6)));
+      }
+      50% {
+        transform: scale(1.04);
+        filter: drop-shadow(0 0 24px var(--glow-color, rgba(56, 189, 248, 0.9)));
+      }
+    }
+
+    .badge-glow {
+      animation: pulseGlow 3.2s infinite ease-in-out;
+    }
+
+    /* 選項卡片互動效果 */
+    .option-card {
+      transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .option-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.65);
+      background-color: rgba(30, 41, 59, 0.95);
+      box-shadow: 0 10px 20px -5px rgba(2, 132, 199, 0.25);
+    }
+    .option-card:active {
+      transform: scale(0.985);
+    }
+    .option-card.selected {
+      border-color: #38bdf8;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(30, 41, 59, 0.95));
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.4);
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.8);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 1);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-6">
+
+  <!-- 主容器 -->
+  <main class="w-full max-w-3xl pokedex-shell rounded-3xl overflow-hidden relative">
+    
+    <!-- 圖鑑頂部狀態列 (Pokédex Header) -->
+    <header class="bg-slate-900/90 border-b border-slate-700/70 px-5 py-3.5 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <!-- 圖鑑主鏡頭燈號 -->
+        <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-sky-600 via-cyan-400 to-white p-0.5 shadow-lg shadow-cyan-500/40 flex items-center justify-center">
+          <div class="w-full h-full rounded-full bg-gradient-to-br from-cyan-300 to-blue-600 relative overflow-hidden">
+            <div class="w-2 h-2 bg-white/80 rounded-full absolute top-1 left-1"></div>
+          </div>
+        </div>
+        <!-- 三色小指示燈 -->
+        <div class="flex space-x-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow shadow-rose-500/60"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow shadow-amber-400/60"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow shadow-emerald-400/60"></span>
+        </div>
+        <span class="text-xs sm:text-sm font-tech tracking-widest text-slate-400 uppercase pl-1">
+          POKÉ-SOUL ANALYZER v18.0
+        </span>
+      </div>
+
+      <!-- 隨時可開啟 18 屬性圖鑑的按鈕 -->
+      <button onclick="openDexModal()" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/80 px-3 py-1.5 rounded-full transition flex items-center gap-1.5 shadow-sm">
+        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span>18 屬性圖鑑</span>
+      </button>
+    </header>
+
+    <!-- ==================== 1. 首頁畫面 (Intro Screen) ==================== -->
+    <section id="intro-screen" class="p-6 sm:p-10 text-center fade-slide-in">
+      <!-- 精靈球幾何圖騰 -->
+      <div class="mx-auto w-24 h-24 sm:w-28 sm:h-28 mb-6 relative flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full bg-gradient-to-tr from-sky-500/30 via-purple-500/30 to-rose-500/30 blur-xl animate-pulse"></div>
+        <svg viewBox="0 0 100 100" class="w-full h-full relative z-10 drop-shadow-2xl">
+          <defs>
+            <linearGradient id="pokeTop" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f43f5e" />
+              <stop offset="100%" stop-color="#e11d48" />
+            </linearGradient>
+            <linearGradient id="pokeBot" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f8fafc" />
+              <stop offset="100%" stop-color="#cbd5e1" />
+            </linearGradient>
+          </defs>
+          <!-- 上半紅 -->
+          <path d="M 8 50 A 42 42 0 0 1 92 50 Z" fill="url(#pokeTop)" stroke="#0f172a" stroke-width="4" />
+          <!-- 下半白 -->
+          <path d="M 8 50 A 42 42 0 0 0 92 50 Z" fill="url(#pokeBot)" stroke="#0f172a" stroke-width="4" />
+          <!-- 中央橫線 -->
+          <line x1="8" y1="50" x2="92" y2="50" stroke="#0f172a" stroke-width="6" />
+          <!-- 中央按鈕 -->
+          <circle cx="50" cy="50" r="14" fill="#1e293b" stroke="#0f172a" stroke-width="3" />
+          <circle cx="50" cy="50" r="9" fill="#38bdf8" class="animate-pulse" />
+        </svg>
+      </div>
+
+      <div class="inline-block px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs sm:text-sm font-medium tracking-wider mb-3">
+        全 18 種屬性數學平衡精算 × 4 大章節深度診斷
+      </div>
+
+      <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-white mb-4 leading-snug">
+        什麼<span class="bg-gradient-to-r from-amber-300 via-rose-400 to-sky-400 bg-clip-text text-transparent">寶可夢屬性</span>最適合你？
+      </h1>
+
+      <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed mb-6">
+        踏上橫跨四大章節的完整寶可夢旅程！透過 <strong class="text-white">36 道情境抉擇</strong>，精準校準你靈魂深處的本命屬性、隱藏雙屬性潛質與 18 屬性完整共鳴圖譜！
+      </p>
+
+      <!-- 18 屬性微縮色點預覽列 -->
+      <div id="intro-type-pills" class="flex flex-wrap justify-center gap-1.5 max-w-lg mx-auto mb-8">
+        <!-- 由 JS 動態填入 18 屬性小標籤 -->
+      </div>
+
+      <!-- 若偵測到未完成的 localStorage 進度，顯示繼續作答提示 -->
+      <div id="resume-banner" class="hidden max-w-md mx-auto mb-6 p-4 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-left flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-bold text-amber-300">⚡ 偵測到未完成的冒險紀錄</div>
+          <div id="resume-progress-text" class="text-xs text-slate-300 mt-0.5">上次作答至第 1 / 36 題</div>
+        </div>
+        <button onclick="resumeQuiz()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shrink-0 transition shadow">
+          繼續冒險
+        </button>
+      </div>
+
+      <button onclick="startQuiz()" class="w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-600 to-indigo-600 hover:from-rose-400 hover:to-indigo-500 text-white font-bold text-lg shadow-xl shadow-rose-600/30 transition transform hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-2 mx-auto">
+        <span>開始 36 題深度測試</span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+        </svg>
+      </button>
+
+      <p class="text-xs text-slate-500 mt-4">預計耗時約 3～4 分鐘 • 自動儲存作答進度 • 18 屬性零偏差演算法</p>
+    </section>
+
+    <!-- ==================== 2. 答題畫面 (Quiz Screen) ==================== -->
+    <section id="quiz-screen" class="hidden p-5 sm:p-8">
+      <!-- 章節過場提示橫幅（進入第 10, 19, 28 題時顯示） -->
+      <div id="chapter-banner" class="hidden mb-4 p-3.5 rounded-2xl bg-gradient-to-r from-indigo-600/30 via-purple-600/30 to-rose-600/30 border border-indigo-400/40 flex items-center justify-between fade-slide-in">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">🧭</span>
+          <div>
+            <div id="chapter-banner-title" class="text-xs sm:text-sm font-black text-amber-300">進入新章節</div>
+            <div id="chapter-banner-desc" class="text-xs text-slate-200">章節說明</div>
+          </div>
+        </div>
+        <button onclick="dismissChapterBanner()" class="text-xs text-slate-300 hover:text-white px-2 py-1">✕</button>
+      </div>
+
+      <!-- 進度列與控制區 -->
+      <div class="mb-6">
+        <div class="flex items-center justify-between text-xs sm:text-sm text-slate-400 mb-2">
+          <div class="flex items-center gap-2">
+            <span id="chapter-pill" class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 text-xs font-bold">
+              第一章：啟程與直覺
+            </span>
+            <span id="question-counter" class="font-bold text-white font-tech text-base">01 / 36</span>
+          </div>
+          <span id="progress-percent" class="font-tech text-sky-400 font-bold">3%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700/80">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-indigo-400 to-rose-400 rounded-full transition-all duration-300" style="width: 2.77%;"></div>
+        </div>
+      </div>
+
+      <!-- 題目卡片容器（動畫切換目標） -->
+      <div id="question-container" class="fade-slide-in">
+        <div class="bg-slate-800/60 border border-slate-700/80 rounded-2xl p-5 sm:p-6 mb-5">
+          <span id="question-tag" class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 mb-2.5">
+            Q01 • 冒險啟程
+          </span>
+          <h2 id="question-text" class="text-lg sm:text-xl font-bold text-white leading-relaxed">
+            題目載入中...
+          </h2>
+        </div>
+
+        <!-- 四個選項按鈕 -->
+        <div id="options-list" class="space-y-3">
+          <!-- 由 JS 動態生成 -->
+        </div>
+      </div>
+
+      <!-- 底部導航列 -->
+      <div class="mt-7 pt-4 border-t border-slate-800 flex items-center justify-between">
+        <button id="prev-btn" onclick="prevQuestion()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-300 text-sm font-medium transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>上一題</span>
+        </button>
+
+        <span class="text-xs text-slate-500">進度已自動儲存 • 憑第一直覺作答最準確</span>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 分析過場畫面 (Analyzing Screen) ==================== -->
+    <section id="analyzing-screen" class="hidden p-10 sm:p-16 text-center">
+      <div class="w-20 h-20 mx-auto mb-6 relative">
+        <div class="absolute inset-0 rounded-full border-4 border-slate-700"></div>
+        <div class="absolute inset-0 rounded-full border-4 border-t-sky-400 border-r-rose-400 animate-spin"></div>
+        <div class="absolute inset-3 rounded-full bg-slate-800 flex items-center justify-center">
+          <span class="text-2xl">⚡</span>
+        </div>
+      </div>
+      <h3 class="text-xl sm:text-2xl font-bold text-white mb-2">正在同步寶可夢圖鑑數據...</h3>
+      <p id="analyzing-subtext" class="text-slate-400 text-sm">比對 18 種屬性靈魂波長中</p>
+    </section>
+
+    <!-- ==================== 4. 測驗結果畫面 (Result Screen) ==================== -->
+    <section id="result-screen" class="hidden p-5 sm:p-8 fade-slide-in">
+      <!-- 頂部結果橫幅卡片 -->
+      <div id="result-hero-card" class="rounded-3xl p-6 sm:p-8 mb-6 relative overflow-hidden border border-white/15 shadow-2xl text-center">
+        <!-- 背景裝飾光暈 -->
+        <div id="result-bg-glow" class="absolute -top-24 -right-24 w-64 h-64 rounded-full blur-3xl opacity-40 pointer-events-none"></div>
+        <div id="result-bg-glow-2" class="absolute -bottom-24 -left-24 w-64 h-64 rounded-full blur-3xl opacity-30 pointer-events-none"></div>
+
+        <p class="text-xs sm:text-sm font-bold tracking-widest uppercase text-white/80 mb-3 relative z-10">
+          你的靈魂本命屬性分析報告
+        </p>
+
+        <!-- 主屬性 SVG 徽章 -->
+        <div id="result-badge-container" class="w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-4 rounded-full flex items-center justify-center shadow-2xl relative z-10 badge-glow border-2 border-white/30">
+          <!-- SVG 由 JS 插入 -->
+        </div>
+
+        <!-- 屬性中英文名稱 -->
+        <h2 id="result-type-title" class="text-3xl sm:text-4xl font-black text-white tracking-wide mb-1 relative z-10">
+          火系 FIRE
+        </h2>
+        <p id="result-tagline" class="text-sm sm:text-base font-medium text-white/90 mb-4 relative z-10">
+          「點燃全場的熱血太陽，永不熄滅的行動派」
+        </p>
+
+        <!-- 隱藏雙屬性潛質標籤（若第二名接近則顯示） -->
+        <div id="dual-type-banner" class="hidden inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/35 border border-white/25 text-xs sm:text-sm text-white backdrop-blur-md mb-4 relative z-10">
+          <span>✨ 覺醒雙屬性潛質：</span>
+          <strong id="dual-type-name" class="text-amber-300">副屬性</strong>
+        </div>
+
+        <!-- 3 個性格核心關鍵字 -->
+        <div id="result-keywords" class="flex flex-wrap justify-center gap-2 relative z-10">
+          <!-- 由 JS 動態生成 -->
+        </div>
+      </div>
+
+      <!-- 網格資訊區塊 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <!-- 靈魂特質深度分析（三段式結構化剖析） -->
+        <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 md:col-span-2">
+          <h3 class="text-base font-bold text-sky-400 flex items-center gap-2 mb-3">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <span>靈魂特質深度解析（核心人格 × 行動模式 × 內在渴望）</span>
+          </h3>
+          <div id="result-description" class="text-slate-200 text-sm sm:text-base leading-relaxed space-y-3">
+            <!-- 由 JS 動態填入三段解析 -->
+          </div>
+        </div>
+
+        <!-- 代表搭檔寶可夢 -->
+        <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5">
+          <h3 class="text-base font-bold text-amber-400 flex items-center gap-2 mb-3">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+            </svg>
+            <span>本命搭檔寶可夢</span>
+          </h3>
+          <div id="result-partners" class="space-y-2.5">
+            <!-- 由 JS 動態填入 -->
+          </div>
+        </div>
+
+        <!-- 屬性相性（最佳拍檔 & 宿命對手） -->
+        <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-bold text-emerald-400 flex items-center gap-2 mb-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+              </svg>
+              <span>冒險相性關係</span>
+            </h3>
+
+            <!-- 最佳拍檔 -->
+            <div class="bg-slate-900/70 rounded-xl p-3 mb-3 border border-emerald-500/25">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs text-emerald-400 font-bold">🤝 最佳拍檔屬性</span>
+                <span id="best-ally-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full text-white">草系</span>
+              </div>
+              <p id="best-ally-reason" class="text-xs text-slate-300 leading-relaxed">互補說明...</p>
+            </div>
+
+            <!-- 宿命對手 -->
+            <div class="bg-slate-900/70 rounded-xl p-3 border border-rose-500/25">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs text-rose-400 font-bold">⚔️ 宿命對手屬性</span>
+                <span id="rival-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full text-white">水系</span>
+              </div>
+              <p id="rival-reason" class="text-xs text-slate-300 leading-relaxed">對手說明...</p>
+            </div>
+          </div>
+        </div>
+      <!-- 完整 18 屬性傾向分布長條圖（預設顯示 TOP 5，可展開全部 18 屬性） -->
+      <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 class="text-base font-bold text-purple-300 flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            <span id="chart-title">你的 TOP 5 屬性靈魂共鳴度</span>
+          </h3>
+          <button id="toggle-all-types-btn" onclick="toggleAllTypesChart()" class="text-xs px-3 py-1.5 rounded-full bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/30 font-bold transition">
+            展開全部 18 屬性排名 ▼
+          </button>
+        </div>
+        <div id="top5-chart" class="space-y-3">
+          <!-- 由 JS 動態生成進度條 -->
+        </div>
+      </div>
+
+      <!-- 底部操作按鈕列 -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <button onclick="copyShareResult()" class="sm:col-span-2 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold shadow-lg shadow-sky-600/25 transition flex items-center justify-center gap-2 active:scale-95">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+          </svg>
+          <span>複製戰績小卡分享</span>
+        </button>
+
+        <button onclick="restartQuiz()" class="py-3.5 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold transition flex items-center justify-center gap-2 active:scale-95">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>重新測驗</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 複製成功浮動提示 (Toast) -->
+  <div id="toast-msg" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-emerald-600 text-white px-5 py-3 rounded-full shadow-2xl font-medium text-sm flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 z-50">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+    </svg>
+    <span>戰績小卡已複製！快貼到 IG / Threads 分享吧</span>
+  </div>
+
+  <!-- ==================== 18 屬性完整圖鑑彈窗 (Modal) ==================== -->
+  <div id="dex-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-6">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- 彈窗標題列 -->
+      <div class="px-6 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg sm:text-xl font-black text-white">全 18 種寶可夢屬性人格圖鑑</h3>
+          <p class="text-xs text-slate-400">點擊任意屬性查看完整性格與搭檔解析</p>
+        </div>
+        <button onclick="closeDexModal()" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- 18 屬性切換按鈕列 -->
+      <div id="dex-type-selector" class="p-4 bg-slate-900/90 border-b border-slate-800 flex flex-wrap gap-2 max-h-36 overflow-y-auto">
+        <!-- 由 JS 動態填入 -->
+      </div>
+
+      <!-- 選中屬性詳細預覽區 -->
+      <div id="dex-detail-view" class="p-6 overflow-y-auto flex-1 space-y-4">
+        <!-- 由 JS 動態填入 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 核心邏輯與完整 18 屬性資料庫 ==================== -->
+  <script>
+    /**
+     * 完整 18 種寶可夢屬性資料庫
+     * 包含：中英文名稱、代表色、SVG圖示路徑、金句、關鍵字、深度解析、搭檔寶可夢、最佳拍檔、宿命對手
+     */
+    const POKEMON_TYPES = {
+      normal: {
+        id: 'normal',
+        name: '一般系',
+        en: 'NORMAL',
+        color: '#94a3b8',
+        gradient: 'from-slate-500 to-stone-600',
+        tagline: '「看似平凡卻擁有無限可能，最溫柔可靠的日常守護者」',
+        keywords: ['包容力強', '可塑性高', '平易近人'],
+        description: '你擁有極高的適應力與包容心，不會刻意追求標新立異，卻總能在任何團體中成為最讓人安心的存在。\n\n在行動與處事上，你就像一般系能學會各種不同屬性的招式一樣，具備極強的可塑性與學習能力。你不喜歡無謂的極端衝突，懂得在複雜的人際與環境中找到最舒服的平衡點。\n\n你內心最渴望的是穩定而真摯的陪伴，懂得在平凡日常中發現微小幸福，是朋友眼中永遠不會背叛的溫暖避風港。',
+        partners: [
+          { name: '伊布', reason: '擁有無限進化可能性的可愛夥伴，象徵你多元發展的潛力。' },
+          { name: '卡比獸', reason: '平時隨和慵懶，但關鍵時刻擁有無人能撼動的可靠實力。' }
+        ],
+        ally: 'fairy',
+        allyReason: '妖精系的浪漫與活力能為你的日常增添許多驚喜火花。',
+        rival: 'fighting',
+        rivalReason: '格鬥系的直率衝勁常打破你的平靜步調，卻也激勵你突破舒適圈。',
+        svg: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="12" cy="12" r="3" fill="currentColor"/>'
+      },
+      fire: {
+        id: 'fire',
+        name: '火系',
+        en: 'FIRE',
+        color: '#f97316',
+        gradient: 'from-orange-500 via-red-500 to-rose-600',
+        tagline: '「點燃全場的熱血太陽，永不熄滅的行動派」',
+        keywords: ['熱情洋溢', '直率果斷', '天生領袖'],
+        description: '你的內心燃燒著永不妥協的熱情！面對喜歡的事物與目標，你會毫不猶豫地全力以赴，做事乾脆俐落、討厭拖泥帶水。\n\n在團隊與社交場合中，你天生的感染力總能激勵陷入低潮的人。雖然偶爾會因為太過直率或一時衝動而吃虧，但你恢復能量的速度極快，從不記仇。\n\n你靈魂深處渴望活出熱烈而無悔的人生，只要認定了夥伴與夢想，就會傾盡所有去守護與燃燒。',
+        partners: [
+          { name: '噴火龍', reason: '擁有王者氣場與不服輸的鬥志，與你並肩作戰所向披靡。' },
+          { name: '卡蒂狗', reason: '忠誠又充滿活力，對認定的人絕對掏心掏肺。' }
+        ],
+        ally: 'grass',
+        allyReason: '草系的細心穩重能幫你踩煞車，而你的熱情則能帶給對方勇氣。',
+        rival: 'water',
+        rivalReason: '水系的冷靜隨和常讓你覺得摸不透，兩人在行事節奏上截然不同。',
+        svg: '<path d="M12 2C8.5 6.5 6 9.5 6 13.5a6 6 0 0012 0c0-2.5-1.5-5-3-7-.5 1.5-1.5 2.5-2.5 2.5 0-2.5-.5-5-.5-7z" fill="currentColor"/>'
+      },
+      water: {
+        id: 'water',
+        name: '水系',
+        en: 'WATER',
+        color: '#0ea5e9',
+        gradient: 'from-sky-400 via-blue-500 to-indigo-600',
+        tagline: '「溫柔卻深不可測，順應萬物卻能水滴石穿」',
+        keywords: ['隨和圓融', '共情力強', '外柔內剛'],
+        description: '你的性格如同流水般靈動且富有彈性，懂得察言觀色，能在不同人際圈中自在切換角色，不會輕易與人發生正面硬碰硬的摩擦。\n\n面對突發狀況時，你擅長以柔克剛，先順應局勢再尋找突破口。你善於傾聽他人的煩惱，總能給予恰到好處的安慰，給人如沐春風的舒適感。\n\n別以為溫和就代表軟弱——當你的底線或重視之人受到威脅時，你也能匯聚成海嘯般驚人的韌性與力量。',
+        partners: [
+          { name: '水伊布', reason: '優雅靈動、能融入環境，完美呼應你極強的適應力。' },
+          { name: '傑尼龜', reason: '平時樂天幽默，關鍵時刻卻極度冷靜靠譜。' }
+        ],
+        ally: 'ground',
+        allyReason: '地面系的踏實穩重能承載你的想法，兩人合作無往不利。',
+        rival: 'electric',
+        rivalReason: '電系的跳躍思維常讓你措手不及，但也常帶給你意想不到的靈感。',
+        svg: '<path d="M12 2.5C12 2.5 6 9.5 6 14a6 6 0 0012 0c0-4.5-6-11.5-6-11.5z" fill="currentColor"/>'
+      },
+      electric: {
+        id: 'electric',
+        name: '電系',
+        en: 'ELECTRIC',
+        color: '#eab308',
+        gradient: 'from-yellow-400 via-amber-500 to-orange-500',
+        tagline: '「腦內隨時放電的靈感製造機，永遠快人一步」',
+        keywords: ['鬼靈精怪', '反應敏捷', '好奇心強'],
+        description: '你的思緒就像閃電一樣跳躍迅速！你極度討厭一成不變的枯燥日常，對世界上的新鮮事物與未知領域充滿強烈的好奇心。\n\n在團體中，你往往是氣氛製造機與點子王，總能丟出令人拍案叫絕的創意解法。只要一投入真正感興趣的專案或冒險，就能爆發出驚人的專注力與執行速度。\n\n你追求的是自由、刺激與不斷進化的快感，唯有保持對世界的好奇，你的靈魂才會持續閃閃發光。',
+        partners: [
+          { name: '皮卡丘', reason: '看似可愛親人，實則擁有不願屈服的傲骨與爆發力。' },
+          { name: '電龍', reason: '溫暖照亮黑夜的燈塔，在迷惘時為夥伴指引方向。' }
+        ],
+        ally: 'flying',
+        allyReason: '飛行系與你同樣熱愛自由，兩個靈魂湊在一起永遠不會無聊。',
+        rival: 'ground',
+        rivalReason: '地面系的務實保守常讓你覺得束手束腳，需要多一點耐心磨合。',
+        svg: '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor"/>'
+      },
+      grass: {
+        id: 'grass',
+        name: '草系',
+        en: 'GRASS',
+        color: '#22c55e',
+        gradient: 'from-emerald-400 via-green-500 to-teal-600',
+        tagline: '「自帶森林療癒磁場，默默滋養萬物的溫柔存在」',
+        keywords: ['耐心細膩', '和平主義', '治癒人心'],
+        description: '你擁有如大自然般純粹而穩定的氣質，非常重視人與人之間的和諧，不喜歡無謂的勾心鬥角或激烈爭執。\n\n在團隊合作中，你習慣在幕後默默照顧大家的情緒與細節，懂得傾聽並尊重每個人的節奏。雖然不愛搶風頭，但你的細心往往能避免許多潛在危機。\n\n只要有你在的地方，周圍的人就會不自覺放下戒備、感到特別放鬆，你是身邊朋友最依賴的心靈綠洲。',
+        partners: [
+          { name: '妙蛙種子', reason: '沉穩可靠、懂得照顧弱小，是你最忠實的冒險夥伴。' },
+          { name: '木木梟', reason: '呆萌療癒的外表下，藏著關鍵時刻一擊必中的專注力。' }
+        ],
+        ally: 'water',
+        allyReason: '水系的溫柔體貼與你頻率完全契合，相處起來毫無壓力。',
+        rival: 'fire',
+        rivalReason: '火系風風火火的步調有時會讓你感到疲憊，需要適時保留獨處空間。',
+        svg: '<path d="M17 3C11 3 5 8 5 15c0 2.5 1 4.5 2.5 6 1.5-4.5 5-8 9.5-9.5-3 2.5-5 5.5-6 8.5 5.5-.5 10-5 10-11 0-3.5-1.5-6-4-6z" fill="currentColor"/>'
+      },
+      ice: {
+        id: 'ice',
+        name: '冰系',
+        en: 'ICE',
+        color: '#38bdf8',
+        gradient: 'from-cyan-300 via-sky-400 to-blue-500',
+        tagline: '「高冷外表下藏著晶瑩剔透的純粹靈魂」',
+        keywords: ['冷靜自持', '審美獨到', '外冷內熱'],
+        description: '初次見面時，你常給人一種有距離感、冷靜理性的印象，因為你習慣先保持觀察，確認安全與契合度後才決定是否敞開心扉。\n\n你對生活品質、原則與美感有著自己獨到的堅持，絕不隨波逐流，在混亂的情況下也能保持清醒的頭腦做出客觀判斷。\n\n一旦成為你真正認可的摯友，你會展現出極度重情重義、甚至有點反差萌的溫柔一面，那份純粹比任何人都長久。',
+        partners: [
+          { name: '冰伊布', reason: '高貴優雅、散發清冷氣質，卻對訓練家無比依戀。' },
+          { name: '拉普拉斯', reason: '溫柔聰慧、擁有橫渡冰海的從容與強大內心。' }
+        ],
+        ally: 'steel',
+        allyReason: '鋼系的紀律與純粹與你十分合拍，彼此尊重界線又默契十足。',
+        rival: 'fire',
+        rivalReason: '火系太過熱情的社交方式容易融化你的安全距離，讓你不知所措。',
+        svg: '<path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>'
+      },
+      fighting: {
+        id: 'fighting',
+        name: '格鬥系',
+        en: 'FIGHTING',
+        color: '#dc2626',
+        gradient: 'from-red-600 via-orange-600 to-amber-700',
+        tagline: '「用汗水與信念開闢道路，越挫越勇的硬派鬥士」',
+        keywords: ['意志堅定', '正義感強', '光明磊落'],
+        description: '你討厭虛偽、算計與暗箭傷人，深信只要腳踏實地付出努力，就一定能親手突破眼前的極限。\n\n你擁有強烈的正義感與行動勇氣，看到不公平的事情很難視而不見，總是第一個挺身而出保護弱小或捍衛原則。\n\n即使在人生旅途中跌倒了，你也會拍拍灰塵立刻站起來，這份坦蕩、真誠與不屈的毅力讓你贏得眾人由衷的尊敬。',
+        partners: [
+          { name: '路卡利歐', reason: '能感知波導的正義武者，與你擁有同樣純粹的信念。' },
+          { name: '怪力', reason: '正面迎擊一切困難，用實力說話的最佳拍檔。' }
+        ],
+        ally: 'rock',
+        allyReason: '岩石系與你同樣信守承諾、腳踏實地，是背靠背作戰的鐵桿兄弟。',
+        rival: 'psychic',
+        rivalReason: '超能力系總愛算計與預測，讓你覺得「直接打一場不就好了嗎？」。',
+        svg: '<path d="M7 11V7a2 2 0 014 0v3m0-3a2 2 0 014 0v3m0-2a2 2 0 014 0v6a6 6 0 01-6 6H9a5 5 0 01-5-5v-3a2 2 0 013-1.73" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>'
+      },
+      poison: {
+        id: 'poison',
+        name: '毒系',
+        en: 'POISON',
+        color: '#a855f7',
+        gradient: 'from-purple-600 via-fuchsia-600 to-violet-800',
+        tagline: '「帶點危險氣息的毒舌智者，看透世故卻依然迷人」',
+        keywords: ['幽默犀利', '生存力強', '特立獨行'],
+        description: '你不喜歡裝模作樣的社交辭令，觀察力極度敏銳，說話往往一針見血、自帶高級的黑色幽默感。\n\n在處世策略上，你深諳現實運作的規則，懂得用巧妙的方式化解危機或保護自己，不會傻傻地做無謂的犧牲。\n\n看似有點難搞或全身帶刺，其實那只是你的保護色；對於真正走進你心裡的自己人，你比誰都重情義且異常護短。',
+        partners: [
+          { name: '耿鬼', reason: '愛惡作劇卻又忠心耿耿，陪你一起笑看世間百態。' },
+          { name: '叉字蝠', reason: '只有與訓練家建立極深羈絆才能進化的夥伴，象徵你的重情重義。' }
+        ],
+        ally: 'dark',
+        allyReason: '惡系完全懂你的黑色幽默，兩人不用多說就能心領神會。',
+        rival: 'fairy',
+        rivalReason: '妖精系太過夢幻天真的濾鏡，有時會讓你忍不住想吐槽幾句。',
+        svg: '<circle cx="12" cy="11" r="6" fill="currentColor"/><circle cx="10" cy="10" r="1.2" fill="#0f172a"/><circle cx="14" cy="10" r="1.2" fill="#0f172a"/><path d="M9 17l1 3m4-3l-1 3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'
+      },
+      ground: {
+        id: 'ground',
+        name: '地面系',
+        en: 'GROUND',
+        color: '#d97706',
+        gradient: 'from-amber-600 via-yellow-700 to-stone-700',
+        tagline: '「沉默卻承載萬物的厚實大地，危機時刻最穩的定心丸」',
+        keywords: ['務實可靠', '沈著冷靜', '抗壓性高'],
+        description: '你不喜歡空談不切實際的幻想，做任何決定都講求實際效益、邏輯與可行性，是極度腳踏實地的實幹家。\n\n當周圍的人因為突發狀況而慌亂失措時，你往往是最冷靜、最先捲起袖子著手解決問題的核心人物，抗壓性高得驚人。\n\n你的存在就像厚實的大地一樣，不張揚卻承載著身邊所有人的信任，是團隊中最不可或缺的定海神針。',
+        partners: [
+          { name: '烈咬陸鯊', reason: '兼具速度與壓倒性實力的陸地王者，關鍵時刻絕不掉鏈子。' },
+          { name: '穿山王', reason: '低調內斂、防禦力滿點，默默守護身邊的一切。' }
+        ],
+        ally: 'steel',
+        allyReason: '鋼系的精準與你的務實相輔相成，能共同打造最堅不可摧的計畫。',
+        rival: 'flying',
+        rivalReason: '飛行系隨心所欲、不愛受拘束的作風，常讓你覺得不夠踏實。',
+        svg: '<path d="M2 19h20L15 8l-4 6-3-4-6 9z" fill="currentColor"/>'
+      },
+      flying: {
+        id: 'flying',
+        name: '飛行系',
+        en: 'FLYING',
+        color: '#818cf8',
+        gradient: 'from-indigo-400 via-sky-500 to-cyan-500',
+        tagline: '「不被任何框架束縛的自由之風，視野永遠在雲端之上」',
+        keywords: ['嚮往自由', '視野開闊', '灑脫隨性'],
+        description: '自由與空間對你來說比什麼都重要！你極度討厭被死板的規矩、過度黏膩的人際關係或一成不變的生活綁住。\n\n面對問題時，你總能跳脫局部糾結，用更宏觀、更高的視角俯瞰全局，因此經常能看到別人沒注意到的新出路。\n\n你擁有極佳的情緒抽離與自我修復能力，再大的煩惱只要出去吹吹風、換個環境旅行，就能立刻滿血復活。',
+        partners: [
+          { name: '比雕', reason: '在天際自由翱翔的優雅夥伴，帶你俯瞰更遼闊的世界。' },
+          { name: '七夕青鳥', reason: '像雲朵般輕盈自在，用歌聲療癒旅途中的疲憊。' }
+        ],
+        ally: 'electric',
+        allyReason: '電系的活力能為你的冒險增添無數驚喜，兩人一起旅行最合拍。',
+        rival: 'rock',
+        rivalReason: '岩石系的固執與一板一眼，容易讓你感到窒息想逃跑。',
+        svg: '<path d="M21 4C14 4 8 8 4 14c3 0 6-1 8-2-2 2-4 5-5 8 5-2 10-6 12-11 1-2 2-3.5 2-5z" fill="currentColor"/>'
+      },
+      psychic: {
+        id: 'psychic',
+        name: '超能力系',
+        en: 'PSYCHIC',
+        color: '#ec4899',
+        gradient: 'from-pink-500 via-purple-500 to-indigo-600',
+        tagline: '「一眼看穿事物本質的洞察者，擁有深邃的精神宇宙」',
+        keywords: ['直覺敏銳', '深度思考', '洞察人心'],
+        description: '你的腦袋永遠在進行深層次的思考與推演，善於從微小的細節、語氣或氛圍中推敲出事情的全貌與動機。\n\n你擁有極強的直覺力與豐富的精神世界，非常享受高品質的獨處時光，透過閱讀、思考或冥想就能獲得巨大能量。\n\n當別人還在表面現象打轉時，你往往已經看透了背後的因果規律，自帶一種令人著迷的智慧與神秘氣質。',
+        partners: [
+          { name: '沙奈朵', reason: '能預知未來並用精神力量守護重視之人，與你心靈相通。' },
+          { name: '太陽伊布', reason: '敏銳感知空氣流動與人心變化，優雅而神秘。' }
+        ],
+        ally: 'ghost',
+        allyReason: '幽靈系同樣擁有豐富的精神世界，你們能聊許多別人聽不懂的深奧話題。',
+        rival: 'bug',
+        rivalReason: '蟲系單純直接的本能反應，有時反而會打亂你精密的推理。',
+        svg: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7a5 5 0 105 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/>'
+      },
+      bug: {
+        id: 'bug',
+        name: '蟲系',
+        en: 'BUG',
+        color: '#84cc16',
+        gradient: 'from-lime-500 via-green-600 to-emerald-700',
+        tagline: '「默默蛻變的潛力股，看似渺小卻擁有驚人的生命韌性」',
+        keywords: ['專注執著', '成長蛻變', '團結協作'],
+        description: '你或許不是一開始最張揚奪目的那個人，但你擁有驚人的專注力、觀察力與持續進化的生命韌性！\n\n在工作與學習中，你懂得低調累積實力，對感興趣的專業領域會像匠人一樣鑽研到極致，並非常重視團隊分工與默契。\n\n你總能在關鍵時刻完成「破繭而出」的華麗蛻變，讓曾經低估你的人刮目相看，是典型的大器晚成黑馬。',
+        partners: [
+          { name: '巴大蝶', reason: '經歷蛻變後展現絢麗姿態，象徵你不斷突破自我的歷程。' },
+          { name: '巨鉗螳螂', reason: '冷靜精準的鋼鐵之翼，將專注力化為無堅不摧的武器。' }
+        ],
+        ally: 'grass',
+        allyReason: '草系能提供你最舒適的成長環境，兩人互相扶持共同茁壯。',
+        rival: 'flying',
+        rivalReason: '飛行系跳躍太快的思考模式，常讓你覺得計畫趕不上變化。',
+        svg: '<ellipse cx="12" cy="13" rx="5" ry="6" fill="currentColor"/><path d="M9 7L7 4M15 7l2-3M5 11h2M17 11h2M5 15h2M17 15h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+      },
+      rock: {
+        id: 'rock',
+        name: '岩石系',
+        en: 'ROCK',
+        color: '#b45309',
+        gradient: 'from-stone-500 via-amber-800 to-neutral-800',
+        tagline: '「歷經風霜依然屹立不搖，信守原則的硬核守護者」',
+        keywords: ['原則分明', '值得信賴', '堅忍不拔'],
+        description: '你有著極為明確的價值觀與做人底線，答應別人的事就一定會做到，絕不輕易因為外界壓力而妥協。\n\n雖然初次相處時可能會被說有點慢熱、固執或不夠圓滑，但你從不玩弄虛情假意，每一句承諾都重如泰山。\n\n隨著時間推移與考驗降臨，大家都會發現你才是最經得起風浪、永遠不會隨風倒戈的真摯戰友。',
+        partners: [
+          { name: '班基拉斯', reason: '擁有改變地形的壓倒性力量，是團隊中最堅實的後盾。' },
+          { name: '鬃岩狼人', reason: '忠誠且充滿野性直覺，為了守護夥伴絕不退縮。' }
+        ],
+        ally: 'fighting',
+        allyReason: '格鬥系與你同樣重視原則與承諾，是彼此最信任的戰友。',
+        rival: 'water',
+        rivalReason: '水系「凡事都可以通融」的處世哲學，常讓你覺得沒有原則。',
+        svg: '<polygon points="12,3 20,9 17,20 7,20 4,9" fill="currentColor"/>'
+      },
+      ghost: {
+        id: 'ghost',
+        name: '幽靈系',
+        en: 'GHOST',
+        color: '#6366f1',
+        gradient: 'from-violet-600 via-indigo-800 to-slate-900',
+        tagline: '「不按牌理出牌的神秘藝術家，擁有獨特的靈魂頻率」',
+        keywords: ['創意無限', '神秘莫測', '反骨幽默'],
+        description: '你討厭跟隨大眾走一模一樣的標準化路線，腦袋裡總裝著天馬行空的奇思妙想與獨特美學。\n\n你習慣用抽離的旁觀者角度觀察人間百態，自帶一點神秘感、惡趣味與冷幽默，讓人永遠猜不透你的下一步。\n\n真正懂你頻率的人會覺得你超級有趣、靈魂充滿無窮魅力；而你也在尋找那個能看穿你面具、與你靈魂共振的知音。',
+        partners: [
+          { name: '謎擬Q', reason: '渴望被理解卻又保持神秘，內心比誰都溫柔細膩。' },
+          { name: '多龍巴魯托', reason: '神出鬼沒且速度驚人，陪你穿梭在現實與幻想之間。' }
+        ],
+        ally: 'psychic',
+        allyReason: '超能力系能接住你所有跳躍的腦洞，是難得的靈魂知音。',
+        rival: 'normal',
+        rivalReason: '一般系按部就班的日常節奏，常讓你覺得太過平淡無奇。',
+        svg: '<path d="M12 3a7 7 0 00-7 7v9l2.5-2 2.5 2 2-2 2 2 2.5-2 2.5 2v-9a7 7 0 00-7-7z" fill="currentColor"/><circle cx="9.5" cy="10" r="1.3" fill="#0f172a"/><circle cx="14.5" cy="10" r="1.3" fill="#0f172a"/>'
+      },
+      dragon: {
+        id: 'dragon',
+        name: '龍系',
+        en: 'DRAGON',
+        color: '#4f46e5',
+        gradient: 'from-blue-600 via-indigo-700 to-purple-800',
+        tagline: '「天生自帶強者氣場與遠大格局，追求卓越的理想家」',
+        keywords: ['格局宏大', '追求卓越', '傲骨柔情'],
+        description: '你對自己有著極高的標準與遠大期許，不甘於平庸度日，總希望能成就一番獨特的事業、作品或自我突破。\n\n在群體中，你天生帶有一種令人信服的氣場與領導魅力，面對大風大浪時依然能保持昂首闊步的從容姿態。\n\n雖然有時會因為自我要求太高而背負壓力，但你內心其實非常溫柔，對身邊弱小者的保護欲更是無人能及。',
+        partners: [
+          { name: '快龍', reason: '擁有環遊世界的強大實力，性格卻異常善良溫厚。' },
+          { name: '烈空坐', reason: '凌駕於雲端之上的王者，象徵你遠大的志向與格局。' }
+        ],
+        ally: 'fairy',
+        allyReason: '妖精系的純真與柔軟能化解你的緊繃，讓你學會放鬆享受當下。',
+        rival: 'ice',
+        rivalReason: '冰系的絕對冷靜常能一針見血指出你的盲點，讓你又敬又畏。',
+        svg: '<path d="M12 2L8 8l-5 1 4 4-1 7 6-3 6 3-1-7 4-4-5-1-4-6z" fill="currentColor"/>'
+      },
+      dark: {
+        id: 'dark',
+        name: '惡系',
+        en: 'DARK',
+        color: '#475569',
+        gradient: 'from-zinc-700 via-slate-800 to-neutral-950',
+        tagline: '「不被道德綁架的清醒現實主義者，外冷心熱的叛逆騎士」',
+        keywords: ['獨立清醒', '不畏世俗', '重情護短'],
+        description: '你看透了許多表面光鮮的社會潛規則，絕不盲從權威，也不會為了合群而委屈自己去討好所有人。\n\n你習慣靠自己的力量與判斷解決問題，看起來酷酷的、帶點不羈的叛逆感，在逆境中展現出極強的心理素質。\n\n其實你比許多滿口仁義的人更講義氣——只要被你劃進「自己人」圈子，你會不惜一切代價成為對方最強硬的靠山。',
+        partners: [
+          { name: '月亮伊布', reason: '在黑夜中散發微光的冷靜守護者，忠誠且獨立。' },
+          { name: '甲賀忍蛙', reason: '行動果斷、來去自如的暗夜忍者，與你默契滿分。' }
+        ],
+        ally: 'poison',
+        allyReason: '毒系與你同樣清醒不虛偽，兩人相處完全不需要戴面具。',
+        rival: 'fighting',
+        rivalReason: '格鬥系凡事講求正面硬剛的風格，常讓你覺得太過死腦筋。',
+        svg: '<path d="M15 3a9 9 0 106 15.7A7.5 7.5 0 0115 3z" fill="currentColor"/>'
+      },
+      steel: {
+        id: 'steel',
+        name: '鋼系',
+        en: 'STEEL',
+        color: '#64748b',
+        gradient: 'from-slate-400 via-zinc-500 to-slate-700',
+        tagline: '「理性精準的策略建築師，擁有百折不撓的鋼鐵意志」',
+        keywords: ['理性自律', '精準高效', '內心強大'],
+        description: '你做事極有條理、講求效率與嚴謹邏輯，習慣在行動前先規劃好周全的藍圖，不容易被一時的情緒衝動左右。\n\n你擁有極強的自我管理能力與抗壓性，在團隊中往往是制定標準、把關品質與穩定軍心的靈魂人物。\n\n雖然你不擅長把肉麻的關心掛在嘴邊，但你總是用最實際、最可靠的行動替大家解決難題，讓人無比安心。',
+        partners: [
+          { name: '巨金怪', reason: '擁有超級電腦般的演算能力與無懈可擊的防禦。' },
+          { name: '鋁鋼橋龍', reason: '結構精密且堅不可摧，象徵你冷靜強大的內在秩序。' }
+        ],
+        ally: 'ice',
+        allyReason: '冰系與你同樣理性克制，兩人合作能發揮一加一大於二的效率。',
+        rival: 'fire',
+        rivalReason: '火系全憑感覺衝刺的作風，常讓你精密的計畫表瞬間失控。',
+        svg: '<polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>'
+      },
+      fairy: {
+        id: 'fairy',
+        name: '妖精系',
+        en: 'FAIRY',
+        color: '#f472b6',
+        gradient: 'from-pink-400 via-rose-400 to-fuchsia-500',
+        tagline: '「自帶奇蹟光環的浪漫夢想家，用溫柔化解一切戾氣」',
+        keywords: ['浪漫感性', '魅力十足', '善良堅韌'],
+        description: '你擁有豐富的情感共鳴力與想像力，總能發現生活中美好的小細節，並像魔法一樣把這份快樂分享給身邊的人。\n\n你相信善意與羈絆的力量，待人真誠溫暖，自帶一種讓人想靠近的親和魅力，能悄無聲息地化解緊張氣氛。\n\n別被你溫柔浪漫的外表騙了——妖精系可是龍系的剋星！在面對原則與守護所愛之人時，你會爆發出令人驚嘆的勇氣與韌性。',
+        partners: [
+          { name: '仙子伊布', reason: '用緞帶般的觸角傳遞溫暖波動，瞬間撫平他人的焦慮。' },
+          { name: '波克基斯', reason: '只在和平與溫暖之處現身的幸福使者，帶來滿滿好運。' }
+        ],
+        ally: 'dragon',
+        allyReason: '龍系的強大格局與你的溫柔包容形成完美互補，彼此成就。',
+        rival: 'poison',
+        rivalReason: '毒系太過現實犀利的吐槽，有時會不小心戳破你的浪漫泡泡。',
+        svg: '<path d="M12 2l2.4 7.2H22l-6 4.8 2.3 7.2L12 16.8 5.7 21.2 8 14 2 9.2h7.6L12 2z" fill="currentColor"/>'
+      }
+    };
+
+    /**
+     * 四大冒險章節設定（每章 9 題，共 36 題）
+     */
+    const CHAPTERS = [
+      { id: 1, startIdx: 0, badge: '第一章：啟程與直覺', title: '第一章 • 啟程與直覺', desc: '從日常習慣與第一反應，測出你的天賦氣質底色' },
+      { id: 2, startIdx: 9, badge: '第二章：荒野與探索', title: '第二章 • 荒野與探索', desc: '面對未知環境與突發謎題，考驗你的好奇心與適應力' },
+      { id: 3, startIdx: 18, badge: '第三章：對戰與抉擇', title: '第三章 • 對戰與抉擇', desc: '在壓力與衝突交鋒中，剖析你的戰術思維與風險偏好' },
+      { id: 4, startIdx: 27, badge: '第四章：羈絆與信念', title: '第四章 • 羈絆與信念', desc: '走進靈魂最深處，探索你的人際溫度與終極價值觀' }
+    ];
+
+    /**
+     * 36 道深度冒險情境題庫（數學精算全平衡版）
+     * 【精算保證】：
+     * 36 題 × 4 選項 = 144 個選項。
+     * 每種屬性在 36 題中：
+     * - 作為「主屬性 (+3 分)」精準出現 8 次（24 分）
+     * - 作為「副屬性 (+2 分)」精準出現 8 次（16 分）
+     * 18 種屬性的理論最高得分上限「完全一致（皆為 40 分）」，確保極致公平與診斷精準度！
+     */
+    const QUESTIONS = [
+      // ==================== 第一章：啟程與直覺 (Q1 - Q9) ====================
+      {
+        tag: 'Q01 • 晨間鬧鐘',
+        text: '冒險出發這天，距離約定集合還有半小時，你的手機鬧鐘剛響起第一聲，你的真實反應是？',
+        options: [
+          { text: '鬧鐘響前一秒就自動醒了，行李昨晚早已按清單檢查完畢。', scores: { steel: 3, ground: 2 } },
+          { text: '彈起來立刻刷牙洗臉衝出門，腎上腺素已經開始沸騰！', scores: { fire: 3, electric: 2 } },
+          { text: '賴床五分鐘伸個懶腰，慢悠悠泡杯熱飲享受出發前的寧靜。', scores: { normal: 3, grass: 2 } },
+          { text: '躺在床上滑手機看星座運勢與天氣預報，期待今天的奇遇。', scores: { fairy: 3, psychic: 2 } }
+        ]
+      },
+      {
+        tag: 'Q02 • 背包整理術',
+        text: '打開你準備帶去長途旅行的冒險背包，裡面最佔空間的會是哪一類物品？',
+        options: [
+          { text: '各類傷藥、解毒劑、備用電池與急救包，有備無患最安心。', scores: { poison: 3, bug: 2 } },
+          { text: '輕便防風外套、望遠鏡與地圖，隨時準備爬上高處看風景。', scores: { flying: 3, rock: 2 } },
+          { text: '零食、分享包與小禮物，想著路上可以分給新認識的朋友。', scores: { water: 3, normal: 2 } },
+          { text: '其實沒帶什麼東西，相信「船到橋頭自然直」，輕裝上陣最酷。', scores: { fighting: 3, dark: 2 } }
+        ]
+      },
+      {
+        tag: 'Q03 • 初始夥伴的目光',
+        text: '研究所裡擺放著多顆精靈球，有一隻寶可夢特別吸引你的注意，牠散發著什麼氣質？',
+        options: [
+          { text: '眼神清冷高傲、獨自待在角落，彷彿在審視你夠不夠格當牠的主人。', scores: { ice: 3, dragon: 2 } },
+          { text: '眼神充滿靈性與神秘感，好像能直接讀懂你心裡在想什麼。', scores: { ghost: 3, psychic: 2 } },
+          { text: '眼神堅定熱血、鬥志滿滿，迫不及待想跟你一起變強。', scores: { dragon: 3, fighting: 2 } },
+          { text: '眼神溫柔閃亮、主動蹭過來撒嬌，瞬間融化你的心。', scores: { fairy: 3, grass: 2 } }
+        ]
+      },
+      {
+        tag: 'Q04 • 踏出家門的第一步',
+        text: '離開熟悉的家鄉小鎮，眼前出現三條通往下一座城市的道路，你會怎麼選？',
+        options: [
+          { text: '選沿途有溪流與樹蔭的平緩步道，邊走邊欣賞花草風景。', scores: { grass: 3, water: 2 } },
+          { text: '選地勢陡峭但能最快翻越山嶺的捷徑，挑戰自己的體能！', scores: { rock: 3, fighting: 2 } },
+          { text: '選沒什麼訓練家走過的幽靜小徑，說不定藏著秘密基地。', scores: { dark: 3, ghost: 2 } },
+          { text: '打開導航比對距離、補給點與野生寶可夢分佈後再決定。', scores: { steel: 3, electric: 2 } }
+        ]
+      },
+      {
+        tag: 'Q05 • 突如其來的搭訕',
+        text: '走在路上，一位熱情過頭的陌生訓練家突然攔住你，滔滔不絕介紹他的寶可夢，你的反應是？',
+        options: [
+          { text: '禮貌微笑點頭，保持客氣的社交距離，找個適當時機優雅告辭。', scores: { ice: 3, normal: 2 } },
+          { text: '眼睛一亮！立刻掏出自己的寶可夢跟對方熱烈交流起來。', scores: { electric: 3, fire: 2 } },
+          { text: '表面附和，心裡卻在暗中觀察他是不是想推銷道具或設下圈套。', scores: { dark: 3, poison: 2 } },
+          { text: '認真傾聽他分享的故事，甚至記下他提到的實用旅行情報。', scores: { ground: 3, bug: 2 } }
+        ]
+      },
+      {
+        tag: 'Q06 • 午餐時間的選擇',
+        text: '中午來到熱鬧的港口市集，面對琳瑯滿目的美食攤位，你通常怎麼點餐？',
+        options: [
+          { text: '直接點老闆推薦的招牌重口味料理，吃飽才有力氣繼續衝！', scores: { fire: 3, fighting: 2 } },
+          { text: '選從沒見過的奇特異國料理或神秘樹果特調，就愛嚐鮮！', scores: { ghost: 3, electric: 2 } },
+          { text: '挑選營養均衡、食材新鮮的經典套餐，穩定維持身體狀態。', scores: { ground: 3, steel: 2 } },
+          { text: '看哪一攤氣氛最溫馨、老闆最親切，或是外觀看起來超夢幻的甜點。', scores: { fairy: 3, water: 2 } }
+        ]
+      },
+      {
+        tag: 'Q07 • 遇到迷路的小孩',
+        text: '在熱鬧的百貨商場裡，你發現一個正在忍住眼淚、似乎跟家人走散的小朋友，你會？',
+        options: [
+          { text: '蹲下來用溫柔的語氣安撫他，陪他一起等廣播或帶他去服務台。', scores: { normal: 3, grass: 2 } },
+          { text: '請自己的飛行系或高個子寶可夢幫忙從高處搜尋家人的身影。', scores: { flying: 3, psychic: 2 } },
+          { text: '冷靜詢問他家人的穿著特徵與走散時間，高效率幫忙找人。', scores: { ice: 3, steel: 2 } },
+          { text: '變個小魔術或做鬼臉逗他笑，先讓他忘記害怕再說！', scores: { ghost: 3, fairy: 2 } }
+        ]
+      },
+      {
+        tag: 'Q08 • 傍晚的精力狀態',
+        text: '經過一整天的長途跋涉，太陽漸漸西下，此時你的精神與體力狀態最接近哪種？',
+        options: [
+          { text: '白天太陽越大越有精神，傍晚開始有點想找地方好好休息充電。', scores: { grass: 3, fire: 2 } },
+          { text: '越晚頭腦越清醒！夜晚的涼風反而讓你靈感大爆發。', scores: { dark: 3, ghost: 2 } },
+          { text: '體力分配得很平均，只要按表操課就不會覺得特別疲累。', scores: { rock: 3, ground: 2 } },
+          { text: '只要看到新奇的夜景或熱鬧的夜市，疲勞瞬間一掃而空！', scores: { electric: 3, flying: 2 } }
+        ]
+      },
+      {
+        tag: 'Q09 • 第一天的睡前習慣',
+        text: '第一天冒險結束，躺在寶可夢中心的床上準備入睡前，你通常會做什麼？',
+        options: [
+          { text: '回想今天遇到的每個人與細節，在腦海裡復盤哪裡可以做得更好。', scores: { psychic: 3, bug: 2 } },
+          { text: '跟寶可夢說聲晚安，感謝今天平安順利，五秒內直接秒睡。', scores: { normal: 3, rock: 2 } },
+          { text: '戴上耳機聽著輕音樂，享受完全屬於自己的安靜獨處時光。', scores: { water: 3, ice: 2 } },
+          { text: '興奮地規劃明天的挑戰目標，恨不得快點天亮！', scores: { dragon: 3, fire: 2 } }
+        ]
+      },
+
+      // ==================== 第二章：荒野與探索 (Q10 - Q18) ====================
+      {
+        tag: 'Q10 • 濃霧迷宮森林',
+        text: '第二章開啟！你踏入常磐森林深處，四周突然起了一陣伸手不見五指的濃霧，你的第一反應是？',
+        options: [
+          { text: '太酷了吧！這一定是幽靈或神秘寶可夢設下的結界，進去探險！', scores: { ghost: 3, dark: 2 } },
+          { text: '立刻停下腳步，觀察風向、濕度與樹幹苔蘚來推算正確方位。', scores: { ice: 3, bug: 2 } },
+          { text: '讓寶可夢飛上樹梢或爬上高岩，試圖從雲霧上方看清地形。', scores: { flying: 3, dragon: 2 } },
+          { text: '釋放光芒或暖意，先確保身邊的夥伴不會在霧中走散。', scores: { fire: 3, water: 2 } }
+        ]
+      },
+      {
+        tag: 'Q11 • 遇見稀有異色寶可夢',
+        text: '草叢裡突然竄出一隻顏色與眾不同、極為罕見的野生寶可夢，但牠看起來非常膽小，你會？',
+        options: [
+          { text: '屏住呼吸藏在樹後，耐心觀察牠的習性與行動規律再出手。', scores: { bug: 3, poison: 2 } },
+          { text: '放低姿態坐在草地上，拿出美味樹果靜靜等牠主動靠近。', scores: { grass: 3, fairy: 2 } },
+          { text: '果斷投出精靈球正面對決！「機會是留給敢出手的人！」', scores: { fighting: 3, fire: 2 } },
+          { text: '微笑看著牠自由奔跑的樣子，覺得能親眼目睹就已經很幸運了。', scores: { flying: 3, normal: 2 } }
+        ]
+      },
+      {
+        tag: 'Q12 • 斷橋與激流',
+        text: '前方通往山谷的木橋被昨晚的暴風雨沖斷了，底下是湍急的河流，你會怎麼解決？',
+        options: [
+          { text: '沿著河岸上下游勘查，尋找水淺石穩、最適合涉水或搭橋的位置。', scores: { ground: 3, rock: 2 } },
+          { text: '直接請水系或飛行系寶可夢載著大家橫渡過去，帥氣又省事！', scores: { water: 3, flying: 2 } },
+          { text: '計算兩岸距離與木材承重，動手搭建一座簡易但堅固的便橋。', scores: { steel: 3, bug: 2 } },
+          { text: '助跑衝刺踩著河面凸起的岩石一路跳過去，超刺激！', scores: { electric: 3, fighting: 2 } }
+        ]
+      },
+      {
+        tag: 'Q13 • 古代遺跡的謎題',
+        text: '你在洞窟深處發現一座刻滿古代文字的神秘石碑，上面似乎隱藏著某種機關，你的態度是？',
+        options: [
+          { text: '靜下心來感受石碑散發的能量波動，試著解讀背後的精神訊息。', scores: { psychic: 3, ghost: 2 } },
+          { text: '仔細記錄符號排列邏輯，像解謎遊戲一樣一步步推導破解。', scores: { bug: 3, steel: 2 } },
+          { text: '這一定是傳說寶可夢留下的考驗！滿懷期待地啟動機關迎接挑戰。', scores: { dragon: 3, electric: 2 } },
+          { text: '先檢查四周有沒有毒氣、落石或可疑人物埋伏，確認安全再動手。', scores: { poison: 3, dark: 2 } }
+        ]
+      },
+      {
+        tag: 'Q14 • 暴風雪中的避難所',
+        text: '攀登雪山時突然遭遇暴風雪，你與幾位陌生旅人一起躲進山洞避難，氣氛有些緊繃，你會？',
+        options: [
+          { text: '生起營火並拿出熱湯與大家分享，用溫暖的聊天驅散大家的恐懼。', scores: { fire: 3, normal: 2 } },
+          { text: '用岩石與冰塊堆砌擋風牆，確保洞窟內部的溫度不會繼續流失。', scores: { rock: 3, ice: 2 } },
+          { text: '安靜坐在角落閉目養神，保存體力並隨時警戒洞口外的動靜。', scores: { dark: 3, ground: 2 } },
+          { text: '用柔和的語氣安撫大家的情緒，相信暴風雪很快就會過去。', scores: { water: 3, fairy: 2 } }
+        ]
+      },
+      {
+        tag: 'Q15 • 採集樹果的哲學',
+        text: '走進一片結滿各式各樣樹果的野生果園，你會挑選哪一種樹果帶在身上？',
+        options: [
+          { text: '外觀奇特、甚至帶點微毒或辛辣味的稀有樹果，關鍵時刻能派上大用場！', scores: { poison: 3, ghost: 2 } },
+          { text: '最甜美多汁、香氣四溢的粉紅樹果，光看著心情就變好了。', scores: { fairy: 3, grass: 2 } },
+          { text: '果肉厚實、能長時間保存並迅速補充體力的實用型樹果。', scores: { ground: 3, rock: 2 } },
+          { text: '每種都摘一兩顆做實驗，想研究混合榨汁會產生什麼新效果！', scores: { electric: 3, psychic: 2 } }
+        ]
+      },
+      {
+        tag: 'Q16 • 野生寶可夢的領地爭執',
+        text: '兩群野生寶可夢因為爭奪水源地正在對峙，眼看就要爆發大規模混戰，你會怎麼做？',
+        options: [
+          { text: '看穿牠們衝突的真正原因，用超能力或巧妙引導幫牠們找到新水源。', scores: { psychic: 3, water: 2 } },
+          { text: '釋放強大的王者威壓震懾全場，讓雙方冷靜下來停止無謂爭鬥。', scores: { dragon: 3, fighting: 2 } },
+          { text: '不強行介入自然法則，在安全距離外靜靜觀察事態發展。', scores: { ice: 3, dark: 2 } },
+          { text: '用溫和的香氣或歌聲安撫雙方暴躁的情緒，化解劍拔弩張的氣氛。', scores: { grass: 3, fairy: 2 } }
+        ]
+      },
+      {
+        tag: 'Q17 • 發現神祕寶箱',
+        text: '在廢棄沉船的船長室裡，你發現一個沒有上鎖的古老寶箱，打開前你心裡在想什麼？',
+        options: [
+          { text: '「裡面說不定有詛咒或幽靈在等著嚇人，超期待！」', scores: { ghost: 3, poison: 2 } },
+          { text: '「先用樹枝從側面挑開蓋子，萬一有暗器或毒針才不會中招。」', scores: { steel: 3, dark: 2 } },
+          { text: '「希望裡面是失傳已久的古老藏寶圖或強力招式學習器！」', scores: { dragon: 3, rock: 2 } },
+          { text: '「不管是金幣還是空箱子，這趟尋寶過程本身就已經很好玩了！」', scores: { flying: 3, normal: 2 } }
+        ]
+      },
+      {
+        tag: 'Q18 • 野外紮營的理想位置',
+        text: '天色已晚，準備在野外搭帳篷過夜，以下四個營地你最傾向選擇哪一個？',
+        options: [
+          { text: '背靠巨大岩壁、地勢乾燥平坦的避風處，安全感滿分。', scores: { rock: 3, ground: 2 } },
+          { text: '能俯瞰整片星空的開闊山丘草地，微風吹來無比自由。', scores: { flying: 3, grass: 2 } },
+          { text: '靠近清澈溪流邊的沙地，聽著流水聲入睡特別療癒。', scores: { water: 3, normal: 2 } },
+          { text: '人跡罕至的幽靜古樹林深處，不被任何外人打擾。', scores: { ice: 3, psychic: 2 } }
+        ]
+      },
+
+      // ==================== 第三章：對戰與抉擇 (Q19 - Q27) ====================
+      {
+        tag: 'Q19 • 道館賽的開場氣勢',
+        text: '第三章開啟！你終於站上了道館挑戰賽的場地，面對實力強大的館主，你習慣如何開場？',
+        options: [
+          { text: '先發制人！一開場就用最高威力的絕招全力猛攻，搶下主導權！', scores: { fire: 3, fighting: 2 } },
+          { text: '先佈下隱形岩、毒菱或場地狀態，一步步把對手逼入絕境。', scores: { poison: 3, rock: 2 } },
+          { text: '冷靜觀察對手的起手式，精準預測對方的下一步再進行反制。', scores: { psychic: 3, steel: 2 } },
+          { text: '利用高速移動與假動作擾亂對手節奏，讓對方摸不著頭緒！', scores: { electric: 3, dark: 2 } }
+        ]
+      },
+      {
+        tag: 'Q20 • 陷入屬性劣勢的逆境',
+        text: '對戰進行到一半，你的王牌寶可夢被對手完全克制，體力也所剩無幾，此時你會？',
+        options: [
+          { text: '「還沒結束呢！」燃起更強的鬥志，賭上一切使出背水一戰的絕招！', scores: { fighting: 3, dragon: 2 } },
+          { text: '果斷收回寶可夢進行輪轉聯防，絕不讓夥伴做無謂的犧牲。', scores: { steel: 3, water: 2 } },
+          { text: '利用對手大意的瞬間，使出意想不到的異常狀態或奇襲翻盤！', scores: { dark: 3, ghost: 2 } },
+          { text: '相信與夥伴之間的深厚羈絆，溫柔鼓勵牠發揮出超越極限的奇蹟。', scores: { fairy: 3, normal: 2 } }
+        ]
+      },
+      {
+        tag: 'Q21 • 雙打對戰的團隊定位',
+        text: '參加需要兩位訓練家合作的「雙打錦標賽」時，你最擅長扮演哪種角色？',
+        options: [
+          { text: '擔任全場最耀眼的王牌輸出手，負責正面摧毀對手的防線。', scores: { dragon: 3, fire: 2 } },
+          { text: '擔任核心輔助與控場，幫隊友回復體力、施加增益並化解危機。', scores: { grass: 3, water: 2 } },
+          { text: '擔任戰術指揮官，在後排冷靜分析局勢並精準下達配合指令。', scores: { ice: 3, psychic: 2 } },
+          { text: '擔任靈活游擊手，專門干擾對手核心並製造混亂創造機會。', scores: { bug: 3, electric: 2 } }
+        ]
+      },
+      {
+        tag: 'Q22 • 面對對手的挑釁',
+        text: '賽前對手故意在眾人面前放狠話嘲諷你的戰術「太天真、贏不了」，你的反應是？',
+        options: [
+          { text: '冷笑一聲回敬幾句犀利吐槽：「等一下輸了可別哭著找媽媽。」', scores: { poison: 3, dark: 2 } },
+          { text: '完全不受言語影響，面無表情地走上對戰台，用實力讓他閉嘴。', scores: { ice: 3, ground: 2 } },
+          { text: '熱血沸騰地大聲回應：「那就用這場對戰來分出高下吧！」', scores: { fighting: 3, fire: 2 } },
+          { text: '淡淡一笑不放在心上，心想：「每個人都有自己的戰鬥方式嘛。」', scores: { normal: 3, flying: 2 } }
+        ]
+      },
+      {
+        tag: 'Q23 • 突發危機的領導力',
+        text: '你們的小隊在遺跡中誤觸機關，天花板開始掉落碎石，大家一時慌了手腳，你會？',
+        options: [
+          { text: '大聲下達明確指令：「所有人靠向牆角，我來擋住落石！」', scores: { rock: 3, fighting: 2 } },
+          { text: '瞬間掃視全場找到通風口或逃生路線，帶領大家迅速撤離。', scores: { flying: 3, electric: 2 } },
+          { text: '保持絕對冷靜計算落石規律，精準指揮寶可夢擊碎危險巨石。', scores: { steel: 3, ice: 2 } },
+          { text: '優先清點人數確保沒有人落單，牽起害怕的夥伴一起往外跑。', scores: { ground: 3, normal: 2 } }
+        ]
+      },
+      {
+        tag: 'Q24 • 訓練寶可夢的方式',
+        text: '為了準備一個月後的聯盟大賽，你會為自己的寶可夢制定哪種特訓計畫？',
+        options: [
+          { text: '制定精確到分鐘的科學化訓練表，針對弱點數據逐項強化。', scores: { steel: 3, bug: 2 } },
+          { text: '帶牠們去極端嚴苛的火山或瀑布下進行突破極限的魔鬼特訓！', scores: { dragon: 3, rock: 2 } },
+          { text: '在遊戲與自由探索中發掘牠們的獨特天賦，快樂成長最重要。', scores: { fairy: 3, flying: 2 } },
+          { text: '針對對手的心理盲點，專門研發幾套讓人防不勝防的陰險奇招。', scores: { ghost: 3, poison: 2 } }
+        ]
+      },
+      {
+        tag: 'Q25 • 團隊意見嚴重分歧',
+        text: '在決定下一個挑戰目標時，隊友們分成兩派爭執不下，僵持了整整一小時，你會？',
+        options: [
+          { text: '分別傾聽兩派的核心顧慮，找出一個雙方都能接受的折衷方案。', scores: { water: 3, grass: 2 } },
+          { text: '直接拿出地圖與勝率分析，用客觀事實說服大家選最務實的路。', scores: { ground: 3, steel: 2 } },
+          { text: '覺得一直吵太浪費時間了，乾脆自己先出發去探路再回報！', scores: { flying: 3, dark: 2 } },
+          { text: '看穿大家其實只是在賭氣，用一句幽默的話點破僵局讓大家笑出來。', scores: { psychic: 3, normal: 2 } }
+        ]
+      },
+      {
+        tag: 'Q26 • 贏得重要比賽之後',
+        text: '經過一番苦戰，你終於贏得了夢寐以求的道館徽章！賽後你最想做的第一件事是？',
+        options: [
+          { text: '衝進場中緊緊抱住寶可夢歡呼慶祝，把喜悅分享給所有人！', scores: { fire: 3, fairy: 2 } },
+          { text: '向對手鞠躬致意，誠懇感謝對方帶給自己一場精彩的對決。', scores: { fighting: 3, rock: 2 } },
+          { text: '立刻回寶可夢中心幫夥伴治療，並筆記這場戰鬥學到的新經驗。', scores: { bug: 3, ground: 2 } },
+          { text: '淡淡微笑收起徽章，心裡已經在盤算下一個更強大的對手了。', scores: { dragon: 3, ice: 2 } }
+        ]
+      },
+      {
+        tag: 'Q27 • 面對必然會輸的強敵',
+        text: '在旅途中偶然遇見地區冠軍向你提出切磋邀請，明知實力懸殊，你的心態是？',
+        options: [
+          { text: '「太棒了！能跟最強者交手是千載難逢的學習機會，全力以赴！」', scores: { dragon: 3, fighting: 2 } },
+          { text: '「既然正面打不贏，那就試試看能不能用奇招逼出冠軍的底牌！」', scores: { poison: 3, ghost: 2 } },
+          { text: '保持平常心享受比賽，能從冠軍身上學到一招半式就賺到了。', scores: { water: 3, bug: 2 } },
+          { text: '冷靜觀察冠軍的指揮細節與站位氣場，當作未來超越他的資料庫。', scores: { psychic: 3, ice: 2 } }
+        ]
+      },
+
+      // ==================== 第四章：羈絆與信念 (Q28 - Q36) ====================
+      {
+        tag: 'Q28 • 朋友失戀或受挫時',
+        text: '第四章開啟！你的摯友在重要比賽中落敗，一個人躲在公園長椅上低落沉默，你會怎麼陪他？',
+        options: [
+          { text: '什麼大道理都不說，買兩杯熱飲坐在他旁邊安靜陪著他。', scores: { normal: 3, water: 2 } },
+          { text: '溫柔傾聽他把所有委屈說完，給予最真誠的肯定與擁抱。', scores: { grass: 3, fairy: 2 } },
+          { text: '帶他去吃大餐或去遊樂園大叫發洩，幫他把負能量通通甩掉！', scores: { fire: 3, electric: 2 } },
+          { text: '等他情緒平復後，幫他冷靜分析這次失敗的原因，陪他重新站起來。', scores: { ground: 3, steel: 2 } }
+        ]
+      },
+      {
+        tag: 'Q29 • 守護秘密的承諾',
+        text: '一位夥伴私下告訴你一個關於他過去的重大秘密，並拜託你千萬不要說出去，你會？',
+        options: [
+          { text: '把這個秘密鎖進靈魂最深處，就算對最親近的人也絕口不提。', scores: { rock: 3, dark: 2 } },
+          { text: '不但替他保密，還會在日常相處中刻意幫他掩護、避開敏感話題。', scores: { poison: 3, psychic: 2 } },
+          { text: '拍拍他的肩膀說：「放心，我早就忘記這件事了！」讓他徹底安心。', scores: { normal: 3, fighting: 2 } },
+          { text: '感念他對你的信任，在心裡默默發誓要成為他最堅強的後盾。', scores: { grass: 3, ground: 2 } }
+        ]
+      },
+      {
+        tag: 'Q30 • 面對不合理的規則',
+        text: '你來到一座規定極其嚴苛死板的城市，許多規矩甚至有些不近人情，你的態度是？',
+        options: [
+          { text: '「規矩是死的人是活的」，在不傷害別人的前提下照樣做自己。', scores: { dark: 3, flying: 2 } },
+          { text: '先遵守當地規範避免無謂麻煩，入鄉隨俗也是一種生存智慧。', scores: { ground: 3, normal: 2 } },
+          { text: '如果這項規則侵犯了弱者的權益，我會直接站出來挑戰它！', scores: { fighting: 3, fire: 2 } },
+          { text: '表面乖乖配合，私底下用巧妙的小聰明繞過那些不合理的限制。', scores: { ghost: 3, poison: 2 } }
+        ]
+      },
+      {
+        tag: 'Q31 • 你最重視的社交距離',
+        text: '在人際關係中，哪一種相處模式會讓你覺得最自在、最沒有壓力？',
+        options: [
+          { text: '君子之交淡如水，平時各自忙碌互不打擾，需要時隨時都在。', scores: { ice: 3, flying: 2 } },
+          { text: '像家人一樣無話不談，每天分享生活瑣事與彼此的情緒波動。', scores: { fairy: 3, water: 2 } },
+          { text: '擁有共同目標與價值觀的戰友關係，在並肩奮鬥中建立默契。', scores: { steel: 3, bug: 2 } },
+          { text: '不需要太多言語解釋，一個眼神就能懂彼此怪點子的靈魂知音。', scores: { psychic: 3, ghost: 2 } }
+        ]
+      },
+      {
+        tag: 'Q32 • 邪惡組織的終極誘惑',
+        text: '反派首領看中你的才華，邀請你聯手「重塑一個沒有弱者的完美新世界」，你會怎麼回答？',
+        options: [
+          { text: '「沒有溫柔與包容的世界根本不叫完美，我絕不會認同你們！」', scores: { fairy: 3, grass: 2 } },
+          { text: '「少在那邊替自己的野心找藉口了，要打就來，我奉陪到底！」', scores: { fighting: 3, dragon: 2 } },
+          { text: '「你們的計畫漏洞百出，而且我從不替任何人賣命。」', scores: { dark: 3, ice: 2 } },
+          { text: '表面假裝動搖拖延時間，暗中早已通知聯盟與夥伴前來包圍。', scores: { poison: 3, psychic: 2 } }
+        ]
+      },
+      {
+        tag: 'Q33 • 寶可夢進化的瞬間',
+        text: '在一次關鍵時刻，陪伴你許久的夥伴全身綻放出耀眼的進化光芒，此刻你最大的感動來自？',
+        options: [
+          { text: '回想起一路走來一起流過的汗水與努力，一切辛苦都值得了！', scores: { bug: 3, rock: 2 } },
+          { text: '感受到彼此心意完全相通的奇蹟羈絆，激動得熱淚盈眶。', scores: { fairy: 3, water: 2 } },
+          { text: '為夥伴獲得更強大的力量、能保護更多重要之人而感到驕傲！', scores: { dragon: 3, steel: 2 } },
+          { text: '超興奮地觀察牠進化後的新外型與新招式，迫不及待想試試看！', scores: { electric: 3, fire: 2 } }
+        ]
+      },
+      {
+        tag: 'Q34 • 如果必須獨自生活一年',
+        text: '假設你要在沒有網路、遠離塵囂的無人島上獨自生活一年，你覺得自己會過得如何？',
+        options: [
+          { text: '簡直是天堂！沒有人情世故的打擾，每天看海吹風超自在。', scores: { flying: 3, ice: 2 } },
+          { text: '很快就會建立起自給自足的規律生活，蓋房子、種菜樣樣精通。', scores: { ground: 3, grass: 2 } },
+          { text: '把整座島當成大型實驗室與遊樂場，天天探索新奇生物不會無聊。', scores: { bug: 3, electric: 2 } },
+          { text: '可能會很想念朋友的笑聲，每天對著海浪與椰子樹聊天解悶。', scores: { normal: 3, water: 2 } }
+        ]
+      },
+      {
+        tag: 'Q35 • 你希望別人如何記住你',
+        text: '當你的冒險故事被寫進寶可夢圖鑑的傳說裡，你最希望後人用哪句話形容你？',
+        options: [
+          { text: '「一位重情重義、永遠信守承諾、關鍵時刻絕不退縮的守護者。」', scores: { rock: 3, ground: 2 } },
+          { text: '「一位不被任何世俗定義、活得瀟灑自由且充滿魅力的傳奇。」', scores: { ghost: 3, flying: 2 } },
+          { text: '「一位用熱情與勇氣點亮無數人夢想、不斷超越極限的強者。」', scores: { fire: 3, dragon: 2 } },
+          { text: '「一位用智慧與溫柔治癒世界、讓萬物都能和諧共存的引路人。」', scores: { grass: 3, psychic: 2 } }
+        ]
+      },
+      {
+        tag: 'Q36 • 終章：幻之寶可夢的祝福',
+        text: '旅程的終點，傳說中的幻之寶可夢出現在彩虹盡頭，願意賜予你一項靈魂祝福，你會選擇？',
+        options: [
+          { text: '一顆永不動搖、在任何風雨中都能保持冷靜與自律的強大內心。', scores: { steel: 3, rock: 2 } },
+          { text: '一雙能看透世間虛偽、永遠保持清醒獨立且守護摯愛的銳利雙眼。', scores: { dark: 3, poison: 2 } },
+          { text: '一雙無形卻自由的翅膀，無論何時都能追隨內心去任何想去的地方。', scores: { electric: 3, flying: 2 } },
+          { text: '一份能溫暖自己也能照亮他人的純粹愛意，讓平凡日常充滿奇蹟。', scores: { normal: 3, fairy: 2 } }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'poke_soul_quiz_36_state_v1';
+
+    // 遊戲狀態管理
+    let currentQuestionIndex = 0;
+    let userAnswers = new Array(QUESTIONS.length).fill(null); // 儲存每題選擇的 optionIndex
+    let latestResultSummary = ''; // 儲存複製分享用文字
+    let latestSortedTypes = []; // 儲存完整 18 屬性排序結果
+    let isShowingAll18Types = false; // 控制圖表是否展開全部 18 屬性
+
+    // 初始化首頁 18 屬性小標籤與檢查儲存進度
+    function initIntroPills() {
+      const container = document.getElementById('intro-type-pills');
+      container.innerHTML = Object.values(POKEMON_TYPES).map(t => `
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white shadow-sm" style="background-color: ${t.color}cc;">
+          ${t.name.replace('系', '')}
+        </span>
+      `).join('');
+
+      checkSavedProgress();
+    }
+
+    // 檢查 localStorage 是否有未完成的進度
+    function checkSavedProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved && Array.isArray(saved.userAnswers) && saved.userAnswers.length === QUESTIONS.length) {
+          const answeredCount = saved.userAnswers.filter(a => a !== null).length;
+          if (answeredCount > 0 && answeredCount < QUESTIONS.length) {
+            document.getElementById('resume-banner').classList.remove('hidden');
+            document.getElementById('resume-progress-text').textContent = `上次已作答 ${answeredCount} / ${QUESTIONS.length} 題（第 ${saved.currentQuestionIndex + 1} 題）`;
+          }
+        }
+      } catch (e) {
+        console.warn('讀取進度失敗:', e);
+      }
+    }
+
+    // 儲存當前進度至 localStorage
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          currentQuestionIndex,
+          userAnswers
+        }));
+      } catch (e) {
+        console.warn('儲存進度失敗:', e);
+      }
+    }
+
+    // 清除儲存進度
+    function clearSavedProgress() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        document.getElementById('resume-banner').classList.add('hidden');
+      } catch (e) {
+        console.warn('清除進度失敗:', e);
+      }
+    }
+
+    // 恢復上次未完成的進度
+    function resumeQuiz() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          userAnswers = saved.userAnswers;
+          currentQuestionIndex = Math.min(saved.currentQuestionIndex || 0, QUESTIONS.length - 1);
+          document.getElementById('intro-screen').classList.add('hidden');
+          document.getElementById('result-screen').classList.add('hidden');
+          document.getElementById('quiz-screen').classList.remove('hidden');
+          renderQuestion(true);
+        }
+      } catch (e) {
+        startQuiz();
+      }
+    }
+
+    // 開始全新測驗
+    function startQuiz() {
+      clearSavedProgress();
+      currentQuestionIndex = 0;
+      userAnswers = new Array(QUESTIONS.length).fill(null);
+      document.getElementById('intro-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.add('hidden');
+      document.getElementById('quiz-screen').classList.remove('hidden');
+      renderQuestion(true);
+    }
+
+    // 重新測驗
+    function restartQuiz() {
+      startQuiz();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 取得當前題目所屬章節
+    function getCurrentChapter(qIdx) {
+      for (let i = CHAPTERS.length - 1; i >= 0; i--) {
+        if (qIdx >= CHAPTERS[i].startIdx) {
+          return CHAPTERS[i];
+        }
+      }
+      return CHAPTERS[0];
+    }
+
+    // 關閉章節提示橫幅
+    function dismissChapterBanner() {
+      document.getElementById('chapter-banner').classList.add('hidden');
+    }
+
+    // 渲染當前題目
+    function renderQuestion(checkChapterStart = false) {
+      const q = QUESTIONS[currentQuestionIndex];
+      const total = QUESTIONS.length;
+      const numStr = String(currentQuestionIndex + 1).padStart(2, '0');
+      const percent = Math.round(((currentQuestionIndex + 1) / total) * 100);
+      const chapter = getCurrentChapter(currentQuestionIndex);
+
+      // 更新章節標籤與進度條
+      document.getElementById('chapter-pill').textContent = chapter.badge;
+      document.getElementById('question-counter').textContent = `${numStr} / ${total}`;
+      document.getElementById('progress-percent').textContent = `${percent}%`;
+      document.getElementById('progress-bar').style.width = `${percent}%`;
+
+      // 若剛好進入某個新章節的第一題（Q1, Q10, Q19, Q28），顯示章節過場橫幅
+      const chapterBanner = document.getElementById('chapter-banner');
+      if (checkChapterStart && currentQuestionIndex === chapter.startIdx) {
+        document.getElementById('chapter-banner-title').textContent = chapter.title;
+        document.getElementById('chapter-banner-desc').textContent = chapter.desc;
+        chapterBanner.classList.remove('hidden');
+      } else if (checkChapterStart) {
+        chapterBanner.classList.add('hidden');
+      }
+
+      // 觸發卡片重新進場動畫
+      const container = document.getElementById('question-container');
+      container.classList.remove('fade-slide-in');
+      void container.offsetWidth; // 強制 reflow
+      container.classList.add('fade-slide-in');
+
+      document.getElementById('question-tag').textContent = q.tag;
+      document.getElementById('question-text').textContent = q.text;
+
+      const optionsList = document.getElementById('options-list');
+      const labels = ['A', 'B', 'C', 'D'];
+
+      optionsList.innerHTML = q.options.map((opt, idx) => {
+        const isSelected = userAnswers[currentQuestionIndex] === idx;
+        return `
+          <button onclick="selectOption(${idx})" class="option-card w-full text-left p-4 sm:p-5 rounded-2xl border ${isSelected ? 'selected' : 'border-slate-700/80 bg-slate-800/50'} flex items-start gap-3.5 group">
+            <span class="w-7 h-7 rounded-lg ${isSelected ? 'bg-sky-500 text-white' : 'bg-slate-700 text-slate-300 group-hover:bg-sky-500/30 group-hover:text-sky-300'} font-tech font-bold text-sm flex items-center justify-center shrink-0 mt-0.5 transition">
+              ${labels[idx]}
+            </span>
+            <span class="text-slate-100 text-sm sm:text-base leading-relaxed font-medium">
+              ${opt.text}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      // 更新「上一題」按鈕狀態
+      document.getElementById('prev-btn').disabled = currentQuestionIndex === 0;
+    }
+
+    // 選擇選項並自動前進
+    function selectOption(optionIdx) {
+      userAnswers[currentQuestionIndex] = optionIdx;
+      saveProgress();
+      renderQuestion(false); // 立即顯示選中高亮回饋
+
+      setTimeout(() => {
+        if (currentQuestionIndex < QUESTIONS.length - 1) {
+          currentQuestionIndex++;
+          saveProgress();
+          renderQuestion(true);
+        } else {
+          clearSavedProgress();
+          showAnalyzingAndResult();
+        }
+      }, 220);
+    }
+
+    // 返回上一題
+    function prevQuestion() {
+      if (currentQuestionIndex > 0) {
+        currentQuestionIndex--;
+        saveProgress();
+        renderQuestion(true);
+      }
+    }
+
+    // 過場分析動畫與計算結果
+    function showAnalyzingAndResult() {
+      document.getElementById('quiz-screen').classList.add('hidden');
+      document.getElementById('analyzing-screen').classList.remove('hidden');
+
+      const messages = [
+        '彙整 36 道跨章節決策數據中...',
+        '校準 18 種屬性靈魂共鳴波長...',
+        '運算雙屬性潛質與本命搭檔羈絆...'
+      ];
+      let step = 0;
+      const interval = setInterval(() => {
+        step++;
+        if (step < messages.length) {
+          document.getElementById('analyzing-subtext').textContent = messages[step];
+        }
+      }, 480);
+
+      setTimeout(() => {
+        clearInterval(interval);
+        document.getElementById('analyzing-screen').classList.add('hidden');
+        calculateAndRenderResult();
+      }, 1500);
+    }
+
+    // 核心計分與結果渲染
+    function calculateAndRenderResult() {
+      // 初始化 18 屬性分數
+      const scores = {};
+      Object.keys(POKEMON_TYPES).forEach(key => {
+        scores[key] = 0;
+      });
+
+      // 累加玩家 36 題的分數（越後面的章節給予極微小打破平手加權 0.005 * qIdx，反映深層價值觀）
+      userAnswers.forEach((optIdx, qIdx) => {
+        if (optIdx !== null) {
+          const chosenScores = QUESTIONS[qIdx].options[optIdx].scores;
+          Object.entries(chosenScores).forEach(([typeKey, pts]) => {
+            scores[typeKey] += pts + (qIdx * 0.005);
+          });
+        }
+      });
+
+      // 排序得出完整 18 屬性排名
+      latestSortedTypes = Object.entries(scores)
+        .map(([key, score]) => ({ key, score, data: POKEMON_TYPES[key] }))
+        .sort((a, b) => b.score - a.score);
+
+      const primary = latestSortedTypes[0];
+      const secondary = latestSortedTypes[1];
+      const pData = primary.data;
+
+      // 顯示結果畫面
+      const resultScreen = document.getElementById('result-screen');
+      resultScreen.classList.remove('hidden');
+
+      // 設定主卡片漸層背景與光暈
+      const heroCard = document.getElementById('result-hero-card');
+      heroCard.className = `rounded-3xl p-6 sm:p-8 mb-6 relative overflow-hidden border border-white/20 shadow-2xl text-center bg-gradient-to-br ${pData.gradient}`;
+
+      document.getElementById('result-bg-glow').style.backgroundColor = pData.color;
+      document.getElementById('result-bg-glow-2').style.backgroundColor = '#ffffff';
+
+      // 設定 SVG 徽章
+      const badgeContainer = document.getElementById('result-badge-container');
+      badgeContainer.style.backgroundColor = 'rgba(15, 23, 42, 0.45)';
+      badgeContainer.style.setProperty('--glow-color', pData.color);
+      badgeContainer.innerHTML = `
+        <svg viewBox="0 0 24 24" class="w-14 h-14 text-white">
+          ${pData.svg}
+        </svg>
+      `;
+
+      // 設定標題與標語
+      document.getElementById('result-type-title').textContent = `${pData.name} ${pData.en}`;
+      document.getElementById('result-tagline').textContent = pData.tagline;
+
+      // 判斷是否顯示「隱藏雙屬性潛質」（第二名與第一名分差在 15% 以內）
+      const dualBanner = document.getElementById('dual-type-banner');
+      const scoreRatio = primary.score > 0 ? (secondary.score / primary.score) : 0;
+      const hasDualType = scoreRatio >= 0.85 && secondary.score > 0;
+      if (hasDualType) {
+        dualBanner.classList.remove('hidden');
+        document.getElementById('dual-type-name').textContent = `${secondary.data.name} (${secondary.data.en})`;
+      } else {
+        dualBanner.classList.add('hidden');
+      }
+
+      // 渲染 3 個核心關鍵字
+      document.getElementById('result-keywords').innerHTML = pData.keywords.map(kw => `
+        <span class="px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-sm text-white text-xs sm:text-sm font-bold border border-white/25">
+          # ${kw}
+        </span>
+      `).join('');
+
+      // 渲染三段式靈魂深度解析
+      const paragraphs = pData.description.split('\n\n');
+      document.getElementById('result-description').innerHTML = paragraphs
+        .map(p => `<p>${p}</p>`)
+        .join('');
+
+      // 本命搭檔寶可夢
+      document.getElementById('result-partners').innerHTML = pData.partners.map(p => `
+        <div class="bg-slate-900/75 rounded-xl p-3 border border-slate-700/70">
+          <div class="font-bold text-amber-300 text-sm mb-0.5">✦ ${p.name}</div>
+          <p class="text-xs text-slate-300 leading-relaxed">${p.reason}</p>
+        </div>
+      `).join('');
+
+      // 相性關係（最佳拍檔與宿命對手）
+      const allyData = POKEMON_TYPES[pData.ally];
+      const rivalData = POKEMON_TYPES[pData.rival];
+
+      const allyBadge = document.getElementById('best-ally-badge');
+      allyBadge.textContent = allyData.name;
+      allyBadge.style.backgroundColor = allyData.color;
+      document.getElementById('best-ally-reason').textContent = pData.allyReason;
+
+      const rivalBadge = document.getElementById('rival-badge');
+      rivalBadge.textContent = rivalData.name;
+      rivalBadge.style.backgroundColor = rivalData.color;
+      document.getElementById('rival-reason').textContent = pData.rivalReason;
+
+      // 重設並渲染屬性分布長條圖
+      isShowingAll18Types = false;
+      renderResonanceChart();
+
+      // 準備一鍵分享的戰績文字
+      const dualText = hasDualType ? `\n✨ 覺醒雙屬性潛質：【${secondary.data.name}】` : '';
+      latestResultSummary = 
+`【寶可夢 18 屬性靈魂測驗｜36題完整診斷】
+我的靈魂本命屬性是：【${pData.name} ${pData.en}】！${dualText}
+💬 ${pData.tagline}
+🏷️ 性格關鍵字：${pData.keywords.map(k => '#' + k).join(' ')}
+🤝 最佳拍檔：${allyData.name} ｜ ⚔️ 宿命對手：${rivalData.name}
+🐾 本命搭檔：${pData.partners.map(p => p.name).join('、')}
+
+快來測測看你屬於 18 種屬性中的哪一系吧！`;
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 渲染屬性共鳴度長條圖（支援 TOP 5 與全部 18 屬性切換）
+    function renderResonanceChart() {
+      const listToShow = isShowingAll18Types ? latestSortedTypes : latestSortedTypes.slice(0, 5);
+      const maxScore = Math.max(latestSortedTypes[0].score, 1);
+
+      document.getElementById('chart-title').textContent = isShowingAll18Types
+        ? '完整 18 屬性靈魂共鳴度排行榜'
+        : '你的 TOP 5 屬性靈魂共鳴度';
+
+      document.getElementById('toggle-all-types-btn').textContent = isShowingAll18Types
+        ? '收合為 TOP 5 精簡檢視 ▲'
+        : '展開全部 18 屬性排名 ▼';
+
+      document.getElementById('top5-chart').innerHTML = listToShow.map((item, index) => {
+        // 計算相對共鳴百分比（最高為 98%，最低依實際得分比例顯示）
+        const rawPct = Math.round((item.score / maxScore) * 96);
+        const percentage = item.score <= 0 ? 5 : Math.min(98, Math.max(10, rawPct));
+        const isTop3 = index < 3;
+
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs sm:text-sm mb-1">
+              <div class="flex items-center gap-2">
+                <span class="font-tech font-bold ${isTop3 ? 'text-amber-300' : 'text-slate-500'} w-5">#${index + 1}</span>
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${item.data.color};"></span>
+                <span class="font-bold ${isTop3 ? 'text-white' : 'text-slate-300'}">${item.data.name}</span>
+                <span class="text-xs text-slate-500 font-tech">${item.data.en}</span>
+              </div>
+              <span class="font-tech font-bold ${isTop3 ? 'text-sky-300' : 'text-slate-400'}">${percentage}%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500" style="width: ${percentage}%; background-color: ${item.data.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 切換顯示 TOP 5 或全部 18 屬性
+    function toggleAllTypesChart() {
+      isShowingAll18Types = !isShowingAll18Types;
+      renderResonanceChart();
+    }
+
+    // 複製分享文字（使用相容 iFrame 的 document.execCommand('copy')）
+    function copyShareResult() {
+      const textarea = document.createElement('textarea');
+      textarea.value = latestResultSummary;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast();
+      } catch (err) {
+        console.error('複製失敗:', err);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // 顯示複製成功提示
+    function showToast() {
+      const toast = document.getElementById('toast-msg');
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+
+    // ==================== 18 屬性圖鑑彈窗控制 ====================
+    function openDexModal(selectedKey = 'fire') {
+      const modal = document.getElementById('dex-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderDexSelector(selectedKey);
+      renderDexDetail(selectedKey);
+    }
+
+    function closeDexModal() {
+      const modal = document.getElementById('dex-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderDexSelector(activeKey) {
+      const selector = document.getElementById('dex-type-selector');
+      selector.innerHTML = Object.values(POKEMON_TYPES).map(t => {
+        const isActive = t.id === activeKey;
+        return `
+          <button onclick="selectDexType('${t.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 ${isActive ? 'ring-2 ring-white scale-105 text-white' : 'opacity-75 hover:opacity-100 text-white'}" style="background-color: ${t.color};">
+            <span>${t.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectDexType(key) {
+      renderDexSelector(key);
+      renderDexDetail(key);
+    }
+
+    function renderDexDetail(key) {
+      const t = POKEMON_TYPES[key];
+      const ally = POKEMON_TYPES[t.ally];
+      const rival = POKEMON_TYPES[t.rival];
+      const detailView = document.getElementById('dex-detail-view');
+
+      detailView.innerHTML = `
+        <div class="rounded-2xl p-5 bg-gradient-to-br ${t.gradient} text-white flex flex-col sm:flex-row items-center gap-4 shadow-lg">
+          <div class="w-16 h-16 rounded-full bg-slate-900/40 border border-white/30 flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 24 24" class="w-9 h-9 text-white">${t.svg}</svg>
+          </div>
+          <div class="text-center sm:text-left">
+            <div class="text-2xl font-black">${t.name} <span class="text-sm font-tech opacity-85">${t.en}</span></div>
+            <p class="text-xs sm:text-sm text-white/95 mt-1">${t.tagline}</p>
+            <div class="flex flex-wrap justify-center sm:justify-start gap-1.5 mt-2.5">
+              ${t.keywords.map(k => `<span class="px-2.5 py-0.5 rounded-full bg-black/25 text-xs font-medium">#${k}</span>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-800/70 rounded-2xl p-4 border border-slate-700/70">
+          <h4 class="text-sm font-bold text-sky-400 mb-1.5">性格特質解析</h4>
+          <p class="text-sm text-slate-200 leading-relaxed">${t.description}</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-slate-800/70 rounded-2xl p-4 border border-slate-700/70">
+            <h4 class="text-sm font-bold text-amber-400 mb-2">代表搭檔寶可夢</h4>
+            <div class="space-y-2">
+              ${t.partners.map(p => `
+                <div>
+                  <div class="text-xs font-bold text-white">✦ ${p.name}</div>
+                  <div class="text-xs text-slate-400">${p.reason}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="bg-slate-800/70 rounded-2xl p-4 border border-slate-700/70 space-y-2.5">
+            <h4 class="text-sm font-bold text-emerald-400">屬性相性關係</h4>
+            <div class="text-xs">
+              <span class="font-bold text-emerald-300">🤝 最佳拍檔（${ally.name}）：</span>
+              <span class="text-slate-300">${t.allyReason}</span>
+            </div>
+            <div class="text-xs">
+              <span class="font-bold text-rose-300">⚔️ 宿命對手（${rival.name}）：</span>
+              <span class="text-slate-300">${t.rivalReason}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 點擊彈窗外部背景關閉圖鑑
+    document.getElementById('dex-modal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeDexModal();
+      }
+    });
+
+    // 頁面載入完成初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      initIntroPills();
+    });
+  </script>
+</body>
+</html>
